@@ -1,0 +1,28 @@
+[
+  {
+    "ghsa_id": "GHSA-x84v-xcm2-53pg",
+    "cve_id": "CVE-2018-18074",
+    "summary": "Requests sends Authorization header on HTTP redirect to same host with different scheme",
+    "description": "The Requests package before 2.20.0 for Python sends an HTTP Authorization header to an http URI upon receiving a same-hostname https-to-http redirect.",
+    "severity": "HIGH",
+    "html_url": "https://github.com/advisories/GHSA-x84v-xcm2-53pg",
+    "cvss": {
+      "score": 7.5,
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+    },
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2018-18074",
+      "https://github.com/psf/requests/issues/4716"
+    ],
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "requests"
+        },
+        "vulnerable_version_range": "< 2.20.0",
+        "first_patched_version": "2.20.0"
+      }
+    ]
+  }
+]

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ report.report_metadata.tool }} Report — {{ report.advisory.cve_id or report.advisory.ghsa_id or report.input.advisory_id }}</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1d4ed8;
+      --affected-fg: #991b1b;
+      --affected-bg: #fef2f2;
+      --potential-fg: #92400e;
+      --potential-bg: #fffbeb;
+      --safe-fg: #166534;
+      --safe-bg: #f0fdf4;
+      --unknown-fg: #334155;
+      --unknown-bg: #f1f5f9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1.5rem;
+      line-height: 1.55;
+    }
+    .container { max-width: 1020px; margin: 0 auto; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .verdict {
+      border-left: 6px solid var(--unknown-fg);
+      background: var(--unknown-bg);
+    }
+    .verdict-likely-affected { border-left-color: var(--affected-fg); background: var(--affected-bg); color: var(--affected-fg); }
+    .verdict-potentially-affected { border-left-color: var(--potential-fg); background: var(--potential-bg); color: var(--potential-fg); }
+    .verdict-likely-not-affected { border-left-color: var(--safe-fg); background: var(--safe-bg); color: var(--safe-fg); }
+    .kv { display: grid; grid-template-columns: 200px 1fr; gap: 0.4rem 1rem; }
+    .kv dt { font-weight: 600; color: var(--muted); }
+    .kv dd { margin: 0; overflow-wrap: anywhere; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.75rem; }
+    .subcard { border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem; background: #f8fafc; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #f1f5f9; }
+    pre { background: #0f172a; color: #f8fafc; padding: 0.5rem; border-radius: 4px; overflow-x: auto; }
+    a { color: var(--primary); }
+    .warn-box { border: 1px solid #d97706; background: #fffbeb; padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 0.75rem; }
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    {# Section 1: Title + timestamp + version #}
+    <header class="card">
+      <h1>1. {{ report.report_metadata.tool }} Assessment Report</h1>
+      <p>
+        <strong>{{ report.advisory.cve_id or report.advisory.ghsa_id or report.input.advisory_id }}</strong>
+        · {{ report.repository.owner }}/{{ report.repository.repo }}
+        {% if report.repository.commit_sha %} @ <code>{{ report.repository.commit_sha[:7] }}</code>{% endif %}
+      </p>
+      <p>
+        Generated: {{ report.report_metadata.generated_at }}
+        · Tool v{{ report.report_metadata.version }}
+        · Schema v{{ report.schema_version }}
+      </p>
+    </header>
+
+    {# Section 2: Executive summary #}
+    {% set slug = report.assessment.outcome | lower | replace(" ", "-") %}
+    <section class="card verdict verdict-{{ slug }}">
+      <h2>2. Executive Summary</h2>
+      <p>
+        <strong>Outcome:</strong> {{ report.assessment.outcome }}
+        · <strong>Confidence:</strong> {{ report.assessment.confidence }}
+      </p>
+      <p>{{ report.assessment.summary }}</p>
+    </section>
+
+    {# Section 3: Input #}
+    <section class="card">
+      <h2>3. Input</h2>
+      <dl class="kv">
+        <dt>Advisory URL</dt><dd><a href="{{ report.input.advisory_url }}" rel="noopener noreferrer">{{ report.input.advisory_url }}</a></dd>
+        <dt>Repository URL</dt><dd><a href="{{ report.input.repo_url }}" rel="noopener noreferrer">{{ report.input.repo_url }}</a></dd>
+        <dt>Advisory ID</dt><dd>{{ report.input.advisory_id }}</dd>
+      </dl>
+    </section>
+
+    {# Section 4: Advisory #}
+    <section class="card">
+      <h2>4. Advisory Details &amp; Provenance</h2>
+      <dl class="kv">
+        <dt>Identifier &amp; Aliases</dt>
+        <dd>{{ report.advisory.cve_id or report.advisory.ghsa_id }} {% if report.advisory.aliases %}({{ report.advisory.aliases | join(", ") }}){% endif %}</dd>
+        <dt>Component</dt>
+        <dd>{{ report.advisory.ecosystem or "Unknown" }} / {{ report.advisory.package_name or "Unmapped" }} ({{ report.advisory.mapping_method }})</dd>
+        <dt>Affected Ranges</dt>
+        <dd>
+          {% if report.advisory.affected_ranges %}
+            {% for r in report.advisory.affected_ranges %}<code>{{ r.raw_range }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+          {% else %}None extracted{% endif %}
+        </dd>
+        <dt>Fixed Versions</dt>
+        <dd>{{ (report.advisory.fixed_versions | join(", ")) if report.advisory.fixed_versions else "None listed" }}</dd>
+        <dt>Severity / CVSS</dt>
+        <dd>{{ report.advisory.severity or "Unknown" }} {% if report.advisory.cvss_score is not none %}({{ report.advisory.cvss_score }} · {{ report.advisory.cvss_vector }}){% endif %}</dd>
+        <dt>Published / CWE</dt>
+        <dd>{{ report.advisory.published_date or "Unknown" }} · {{ (report.advisory.cwes | join(", ")) if report.advisory.cwes else "No CWE listed" }}</dd>
+        <dt>Description</dt>
+        <dd>{{ report.advisory.description or "—" }}</dd>
+      </dl>
+      {% if report.advisory.provenance %}
+        <h3>Field Provenance</h3>
+        <ul>
+          {% for field, src in report.advisory.provenance.items() %}
+            <li><strong>{{ field }}:</strong> {{ src }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    </section>
+
+    {# Section 5: Repository analysed #}
+    <section class="card">
+      <h2>5. Repository Analysed</h2>
+      <dl class="kv">
+        <dt>Repository</dt><dd>{{ report.repository.owner }}/{{ report.repository.repo }}</dd>
+        <dt>Branch &amp; Commit</dt><dd>{{ report.repository.default_branch }} @ <code>{{ report.repository.commit_sha }}</code></dd>
+        <dt>Modules Scanned</dt><dd>{{ report.repository.modules_scanned }}</dd>
+        <dt>Tree Truncated</dt><dd>{{ "Yes (confidence capped)" if report.repository.tree_truncated else "No" }}</dd>
+        <dt>API Calls Used / Remaining</dt>
+        <dd>
+          {{ report.api_usage.requests_used or 0 }} used /
+          {% if report.api_usage.rate_limit_remaining is not none %}
+            {{ report.api_usage.rate_limit_remaining }} remaining
+          {% else %}
+            remaining unknown
+          {% endif %}
+          (raw files fetched: {{ report.api_usage.raw_files_fetched or report.api_usage.files_fetched or 0 }})
+        </dd>
+      </dl>
+    </section>
+
+    {# Section 6: Package / version applicability #}
+    <section class="card">
+      <h2>6. Package / Version Applicability</h2>
+      <p><strong>Dimension Status:</strong> {{ report.dimensions.package_version.status }} — {{ report.dimensions.package_version.rationale }}</p>
+      {% if report.evidence.conflicts %}
+        <div class="warn-box">
+          <strong>Conflicts Detected:</strong>
+          <ul>
+            {% for c in report.evidence.conflicts %}
+              <li>{{ c.kind }}: {{ c.file_a }} ({{ c.value_a }}) vs {{ c.file_b }} ({{ c.value_b }}) — {{ c.resolution }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+      {% if report.evidence.version %}
+        <table>
+          <thead>
+            <tr>
+              <th>Module</th><th>Scope</th><th>Declared</th><th>Resolved</th><th>Comparison</th><th>Source</th><th>Outcome</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for v in report.evidence.version %}
+              <tr>
+                <td><code>{{ v.module_path }}</code></td>
+                <td>{{ v.scope or "—" }}</td>
+                <td><code>{{ v.declared_constraint or "—" }}</code></td>
+                <td><code>{{ v.resolved_version or "—" }}</code></td>
+                <td><code>{{ v.comparison_code }}</code></td>
+                <td>{% if v.source_url %}<a href="{{ v.source_url }}" rel="noopener noreferrer">{{ v.source_file }}</a>{% else %}{{ v.source_file or "—" }}{% endif %}</td>
+                <td>{{ v.outcome }} ({{ v.confidence }})</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>No target-ecosystem dependency declarations discovered.</p>
+      {% endif %}
+    </section>
+
+    {# Section 7: Code-use evidence #}
+    <section class="card">
+      <h2>7. Code-Use Evidence</h2>
+      <p><strong>Dimension Status:</strong> {{ report.dimensions.code_use.status }} — {{ report.dimensions.code_use.rationale }}</p>
+      {% if report.evidence.code_use %}
+        <table>
+          <thead><tr><th>File</th><th>Line</th><th>Scope</th><th>Symbol</th><th>Snippet</th></tr></thead>
+          <tbody>
+            {% for ce in report.evidence.code_use %}
+              <tr>
+                <td><a href="{{ ce.file_url }}" rel="noopener noreferrer">{{ ce.file_path }}</a></td>
+                <td>{{ ce.line_number }}</td>
+                <td>{{ ce.match_scope }}</td>
+                <td><code>{{ ce.matched_symbol }}</code></td>
+                <td><code>{{ ce.snippet }}</code></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>No matching imports or vulnerable symbols found in the bounded source sample.</p>
+      {% endif %}
+    </section>
+
+    {# Section 8: Configuration evidence #}
+    <section class="card">
+      <h2>8. Configuration Evidence</h2>
+      <p><strong>Dimension Status:</strong> {{ report.dimensions.configuration.status }} — {{ report.dimensions.configuration.rationale }}</p>
+      {% if report.evidence.configuration %}
+        <table>
+          <thead><tr><th>Condition</th><th>Status</th><th>Verifiable</th><th>File</th><th>Note</th></tr></thead>
+          <tbody>
+            {% for cfg in report.evidence.configuration %}
+              <tr>
+                <td>{{ cfg.condition }}</td>
+                <td>{{ cfg.status }}</td>
+                <td>{{ "Yes" if cfg.verifiable else "No" }}</td>
+                <td>{% if cfg.file_url and cfg.file_path %}<a href="{{ cfg.file_url }}" rel="noopener noreferrer">{{ cfg.file_path }}</a>{% else %}{{ cfg.file_path or "—" }}{% endif %}</td>
+                <td>{{ cfg.note }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>No advisory platform/configuration conditions detected.</p>
+      {% endif %}
+    </section>
+
+    {# Section 9: Overall assessment + decision trace #}
+    <section class="card">
+      <h2>9. Overall Assessment &amp; Decision Trace</h2>
+      <p><strong>{{ report.dimensions.overall.status }}:</strong> {{ report.dimensions.overall.rationale }}</p>
+      <ol>
+        {% for step in report.decision_trace %}
+          <li><strong>[{{ step.status | upper }}]</strong> {{ step.statement }}</li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    {# Section 10: Test-case classification #}
+    <section class="card">
+      <h2>10. Test-Case Classification</h2>
+      <p><strong>Matched Scenario:</strong> <code>{{ report.assessment.test_case_classification.scenario }}</code></p>
+      <p><strong>Applied Rule:</strong> {{ report.assessment.test_case_classification.rule }}</p>
+    </section>
+
+    {# Section 11: Outcome and confidence definitions #}
+    <section class="card">
+      <h2>11. Outcome &amp; Confidence Definitions</h2>
+      <ul>
+        <li><strong>Likely affected:</strong> Direct package present and exact version inside affected range.</li>
+        <li><strong>Potentially affected:</strong> Package present, but broad constraint or unpinned version could include vulnerable release.</li>
+        <li><strong>Likely not affected:</strong> Direct package absent, or exact version / constraint excludes affected versions.</li>
+        <li><strong>Unable to determine:</strong> Missing advisory data, unmapped package, unsupported ecosystem, or unparsable version.</li>
+        <li><strong>Confidence (High / Medium / Low):</strong> Reflects exactness of resolved versions, package mapping authority, conflicts, truncation, and condition verifiability.</li>
+      </ul>
+    </section>
+
+    {# Section 12: Limitations and next steps #}
+    <section class="card">
+      <h2>12. Limitations &amp; Recommended Next Steps</h2>
+      <h3>Limitations</h3>
+      <ul>{% for lim in report.limitations %}<li>{{ lim }}</li>{% endfor %}</ul>
+      <h3>Recommended Next Steps</h3>
+      <ul>{% for rec in report.recommendations %}<li>{{ rec }}</li>{% endfor %}</ul>
+      {% if report.warnings %}
+        <h3>Warnings</h3>
+        <ul>{% for w in report.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+
+    {# Section 13: Footer disclaimer #}
+    <footer class="card">
+      <p><strong>13. Disclaimer:</strong> {{ report.report_metadata.tool }} v{{ report.report_metadata.version }} performs remote static analysis only. It does not clone repositories, execute code, or prove runtime exploitability, and is not a replacement for a full SCA product.</p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_outcome_macro.html" import outcome_badge %}
+{% block title %}History — {{ app_name }}{% endblock %}
+{% block main_class %}container container-wide{% endblock %}
+
+{% block content %}
+<section class="card-section">
+  <div class="section-header-row">
+    <h1>Assessment History ({{ total_count }})</h1>
+    <div class="form-actions">
+      <a class="btn btn-primary" href="/">New assessment</a>
+      {% if total_count > 0 %}
+        <button id="open-clear-modal-btn" type="button" class="btn btn-secondary">Clear history</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <form class="filter-bar" method="get" action="/history">
+    <div>
+      <label for="q">Search CVE or repository</label>
+      <input id="q" name="q" type="search" value="{{ q }}" placeholder="e.g. CVE-2018-18074 or psf/requests">
+    </div>
+    <div>
+      <label for="outcome">Outcome</label>
+      <select id="outcome" name="outcome">
+        <option value="">All outcomes</option>
+        {% for opt in outcomes %}
+          <option value="{{ opt }}" {% if outcome_filter == opt %}selected{% endif %}>{{ opt }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="sort">Sort</label>
+      <select id="sort" name="sort">
+        <option value="newest" {% if sort == "newest" %}selected{% endif %}>Newest first</option>
+        <option value="oldest" {% if sort == "oldest" %}selected{% endif %}>Oldest first</option>
+        <option value="cve" {% if sort == "cve" %}selected{% endif %}>CVE ID</option>
+        <option value="outcome" {% if sort == "outcome" %}selected{% endif %}>Outcome</option>
+      </select>
+    </div>
+    <div>
+      <button type="submit" class="btn btn-secondary">Apply</button>
+    </div>
+  </form>
+
+  {% if skipped_count > 0 %}
+    <p class="help-text">{{ skipped_count }} unreadable report file(s) were skipped.</p>
+  {% endif %}
+
+  {% if items %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Time (UTC)</th>
+            <th>CVE / Advisory</th>
+            <th>Repository</th>
+            <th>Outcome</th>
+            <th>Confidence</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td class="nowrap">{{ item.generated_at }}</td>
+              <td><code>{{ item.advisory_id }}</code></td>
+              <td>{{ item.repository }}</td>
+              <td>{{ outcome_badge(item.outcome) }}</td>
+              <td><span class="tag-pill">{{ item.confidence }}</span></td>
+              <td class="nowrap">
+                <a class="btn btn-secondary btn-sm" href="/assessment/{{ item.result_id }}">View</a>
+                <a class="btn btn-secondary btn-sm" href="/assessment/{{ item.result_id }}/report.json">JSON</a>
+                <a class="btn btn-secondary btn-sm" href="/assessment/{{ item.result_id }}/report.html">HTML</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if total_pages > 1 %}
+      <nav class="pagination" aria-label="History pagination">
+        <span>Page {{ current_page }} of {{ total_pages }}</span>
+        <div class="form-actions">
+          {% if current_page > 1 %}
+            <a class="btn btn-secondary btn-sm" href="/history?q={{ q }}&amp;outcome={{ outcome_filter }}&amp;sort={{ sort }}&amp;page={{ current_page - 1 }}">Previous</a>
+          {% endif %}
+          {% if current_page < total_pages %}
+            <a class="btn btn-secondary btn-sm" href="/history?q={{ q }}&amp;outcome={{ outcome_filter }}&amp;sort={{ sort }}&amp;page={{ current_page + 1 }}">Next</a>
+          {% endif %}
+        </div>
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <p>No assessments found{% if q or outcome_filter %} matching your filter{% endif %}. Run one from the home page.</p>
+      <a class="btn btn-primary" href="/">Run an assessment</a>
+    </div>
+  {% endif %}
+</section>
+
+<div id="clear-history-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+  <div class="modal-dialog">
+    <h2 id="clear-modal-title">Clear assessment history?</h2>
+    <p>This permanently deletes all saved assessment records and report files from local storage.</p>
+    <form method="post" action="/history/clear" class="form-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn btn-danger">Confirm clear</button>
+      <button id="cancel-clear-btn" type="button" class="btn btn-secondary">Cancel</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/history.js" defer></script>
+{% endblock %}

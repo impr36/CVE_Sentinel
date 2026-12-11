@@ -1,0 +1,21 @@
+[
+  {
+    "ghsa_id": "GHSA-0000-0000-0001",
+    "cve_id": "CVE-2024-00001",
+    "summary": "Synthetic 0.x npm package range fixture",
+    "description": "Synthetic advisory for testing npm ^0.2.3 vs >= 0.3.0 < 0.4.0.",
+    "severity": "MODERATE",
+    "html_url": "https://github.com/advisories/GHSA-0000-0000-0001",
+    "references": [],
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "npm",
+          "name": "tiny-zero-pkg"
+        },
+        "vulnerable_version_range": ">= 0.3.0, < 0.4.0",
+        "first_patched_version": "0.4.0"
+      }
+    ]
+  }
+]

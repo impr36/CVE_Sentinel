@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  {% set current_path = request.url.path if request else "/" %}
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/">
+        <img src="/static/images/logo.svg" alt="" width="28" height="28">
+        <span>{{ app_name }}</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="/" {% if current_path in ["/", "/assess"] %}aria-current="page"{% endif %}>Assess</a>
+        <a href="/history" {% if current_path == "/history" %}aria-current="page"{% endif %}>History</a>
+        <a href="/about" {% if current_path == "/about" %}aria-current="page"{% endif %}>About</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="{% block main_class %}container{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>{{ app_name }} v{{ app_version }}</span>
+      <span>Static analysis only. Not a replacement for a full SCA product.</span>
+    </div>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

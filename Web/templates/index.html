@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Assess — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="hero-header">
+  <h1>Does this CVE matter for this GitHub repository?</h1>
+  <p class="hero-subtitle">Remote static relevance assessment for Python (PyPI) and Node.js (npm) repositories without cloning or executing code.</p>
+</div>
+
+<div class="how-it-works" aria-label="How it works">
+  <div class="how-step">
+    <span class="how-num" aria-hidden="true">1</span>
+    <div><strong>Fetch advisory</strong><span>NVD API 2.0, GHSA &amp; OSV.dev</span></div>
+  </div>
+  <div class="how-step">
+    <span class="how-num" aria-hidden="true">2</span>
+    <div><strong>Scan repo manifests</strong><span>Manifests &amp; lockfiles via API</span></div>
+  </div>
+  <div class="how-step">
+    <span class="how-num" aria-hidden="true">3</span>
+    <div><strong>Inspect code/config</strong><span>Bounded imports &amp; conditions</span></div>
+  </div>
+  <div class="how-step">
+    <span class="how-num" aria-hidden="true">4</span>
+    <div><strong>Score outcome</strong><span>Outcome, confidence &amp; trace</span></div>
+  </div>
+</div>
+
+<section class="card-section form-card">
+  {% if errors %}
+    <div id="error-summary" class="error-summary" role="alert" tabindex="-1">
+      <strong>Please fix the highlighted input error(s):</strong>
+      <ul>
+        {% for field, msg in errors.items() %}
+          <li>{{ msg }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <form id="assess-form" method="post" action="/assess" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-group">
+      <label for="advisory_url">CVE / advisory URL</label>
+      <input
+        id="advisory_url"
+        name="advisory_url"
+        type="url"
+        maxlength="300"
+        required
+        value="{{ advisory_url }}"
+        placeholder="e.g. https://nvd.nist.gov/vuln/detail/CVE-2018-18074"
+        {% if errors.advisory_url %}aria-invalid="true"{% endif %}
+        aria-describedby="advisory_help{% if errors.advisory_url %} advisory_err{% endif %}"
+      >
+      <p id="advisory_help" class="help-text">
+        NVD (<code>https://nvd.nist.gov/vuln/detail/CVE-YYYY-NNNN</code>) or GitHub Advisory Database (<code>https://github.com/advisories/GHSA-xxxx-xxxx-xxxx</code>)
+      </p>
+      {% if errors.advisory_url %}
+        <p id="advisory_err" class="field-error" role="alert">{{ errors.advisory_url }}</p>
+      {% endif %}
+    </div>
+
+    <div class="form-group">
+      <label for="repo_url">GitHub repository URL</label>
+      <input
+        id="repo_url"
+        name="repo_url"
+        type="url"
+        maxlength="300"
+        required
+        value="{{ repo_url }}"
+        placeholder="e.g. https://github.com/psf/requests"
+        {% if errors.repo_url %}aria-invalid="true"{% endif %}
+        aria-describedby="repo_help{% if errors.repo_url %} repo_err{% endif %}"
+      >
+      <p id="repo_help" class="help-text">Public repositories only (<code>https://github.com/&lt;owner&gt;/&lt;repo&gt;</code>, optional <code>/tree/&lt;branch&gt;</code>).</p>
+      {% if errors.repo_url %}
+        <p id="repo_err" class="field-error" role="alert">{{ errors.repo_url }}</p>
+      {% endif %}
+    </div>
+
+    <div class="form-actions">
+      <button id="assess-btn" type="submit" class="btn btn-primary">Assess</button>
+      <button id="fill-example-btn" type="button" class="btn btn-secondary">Fill example</button>
+    </div>
+  </form>
+
+  <div id="loading-panel" class="loading-panel" hidden aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
+    <div class="loading-body">
+      <p class="loading-title">
+        <strong id="loading-heading">Analysing advisory against repository&hellip;</strong>
+        <span id="elapsed-timer" class="timer-badge">00:00</span>
+      </p>
+      <ol class="loading-steps">
+        <li>Fetching advisory metadata (NVD / GHSA / OSV)</li>
+        <li>Listing repository tree &amp; reading manifests</li>
+        <li>Inspecting bounded code &amp; config evidence</li>
+        <li>Scoring outcome, confidence &amp; reports</li>
+      </ol>
+      <p class="help-text">This usually takes 5 to 60 seconds. Please keep this page open.</p>
+    </div>
+  </div>
+
+  <div class="status-footer">
+    <p class="token-row">
+      {% if token_configured %}
+        <span class="notice-pill notice-ok">GitHub token: configured ({{ rate_limit.limit }} requests/hour{% if rate_limit.remaining is not none %}, {{ rate_limit.remaining }} remaining{% endif %})</span>
+      {% else %}
+        <span class="notice-pill notice-warn">GitHub token: unauthenticated ({{ rate_limit.limit }} requests/hour{% if rate_limit.remaining is not none %}, {{ rate_limit.remaining }} remaining{% endif %})</span>
+        <span class="help-text">Set <code>GITHUB_TOKEN</code> in your shell or <code>.env</code> to raise the limit.</span>
+      {% endif %}
+    </p>
+    {% if rate_limit.low_quota %}
+      <p class="field-error" role="alert">
+        Low GitHub API quota warning: only {{ rate_limit.remaining }} of {{ rate_limit.limit }} requests remaining
+        {% if rate_limit.reset_utc %}(resets at {{ rate_limit.reset_utc }}){% endif %}.
+      </p>
+    {% endif %}
+    <p class="help-text">Nothing is cloned or executed. Only metadata and dependency/source files needed for assessment are read via the API.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/main.js" defer></script>
+{% endblock %}

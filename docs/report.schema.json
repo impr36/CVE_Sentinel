@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CVE Sentinel Canonical Assessment Report",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "report_metadata",
+    "input",
+    "advisory",
+    "repository",
+    "dimensions",
+    "assessment",
+    "evidence",
+    "decision_trace",
+    "limitations",
+    "recommendations",
+    "warnings",
+    "api_usage"
+  ],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "report_metadata": {
+      "type": "object",
+      "required": ["tool", "version", "generated_at", "assessment_id"],
+      "properties": {
+        "tool": { "type": "string" },
+        "version": { "type": "string" },
+        "generated_at": { "type": "string" },
+        "assessment_id": { "type": "string" }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["advisory_url", "repo_url", "advisory_id", "owner", "repo"]
+    },
+    "advisory": {
+      "type": "object",
+      "required": ["description", "affected_ranges", "fixed_versions", "conditions", "references", "provenance"]
+    },
+    "repository": {
+      "type": "object",
+      "required": ["owner", "repo", "url", "default_branch", "commit_sha", "tree_truncated", "modules_scanned"]
+    },
+    "dimensions": {
+      "type": "object",
+      "required": ["package_version", "code_use", "configuration", "overall"],
+      "properties": {
+        "package_version": { "$ref": "#/$defs/dimension" },
+        "code_use": { "$ref": "#/$defs/dimension" },
+        "configuration": { "$ref": "#/$defs/dimension" },
+        "overall": { "$ref": "#/$defs/dimension" }
+      }
+    },
+    "assessment": {
+      "type": "object",
+      "required": ["outcome", "confidence", "summary", "test_case_classification"],
+      "properties": {
+        "outcome": {
+          "type": "string",
+          "enum": ["Likely affected", "Potentially affected", "Likely not affected", "Unable to determine"]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["High", "Medium", "Low"]
+        },
+        "summary": { "type": "string" },
+        "test_case_classification": {
+          "type": "object",
+          "required": ["scenario", "rule"]
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["version", "code_use", "configuration", "conflicts", "modules"]
+    },
+    "decision_trace": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["step_number", "status", "statement"]
+      }
+    },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "recommendations": { "type": "array", "items": { "type": "string" } },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "api_usage": { "type": "object" }
+  },
+  "$defs": {
+    "dimension": {
+      "type": "object",
+      "required": ["name", "status", "rationale", "evidence"],
+      "properties": {
+        "name": { "type": "string" },
+        "status": { "type": "string" },
+        "rationale": { "type": "string" },
+        "evidence": { "type": "array" }
+      }
+    }
+  }
+}

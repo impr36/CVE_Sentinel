@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% from "_outcome_macro.html" import outcome_badge %}
+{% block title %}About — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="card-section">
+  <h1>About {{ app_name }}</h1>
+  <p>
+    {{ app_name }} assesses whether a public CVE or GitHub Security Advisory is relevant to a public GitHub repository
+    by remotely reading its Python (PyPI) and Node.js (npm) manifests, lockfiles, and bounded source/configuration files via official APIs.
+  </p>
+
+  <h2>Assessment Outcomes</h2>
+  <ul class="outcome-definitions">
+    <li>
+      {{ outcome_badge("Likely affected") }}
+      <span>Matching direct dependency is present and an exact known version falls inside the affected range.</span>
+    </li>
+    <li>
+      {{ outcome_badge("Potentially affected") }}
+      <span>Package is present, but only a broad constraint or unpinned declaration is available that could include a vulnerable version.</span>
+    </li>
+    <li>
+      {{ outcome_badge("Likely not affected") }}
+      <span>Direct package is absent from manifests, or an exact known version / non-overlapping constraint is outside the affected range.</span>
+    </li>
+    <li>
+      {{ outcome_badge("Unable to determine") }}
+      <span>Package identity, version, advisory data, or required conditions cannot be matched reliably.</span>
+    </li>
+  </ul>
+
+  <h2>Confidence Levels</h2>
+  <ul>
+    <li><strong>High:</strong> Package identity is clear, an exact resolved version is known, and the range comparison is decisive.</li>
+    <li><strong>Medium:</strong> Package is present, but only a constraint is available, an advisory condition is unverified, or a lockfile/manifest conflict exists.</li>
+    <li><strong>Low:</strong> Package mapping is heuristic (NVD CPE only), version cannot be parsed, equal-priority files disagree, lockfile is stale, or the GitHub file tree was truncated.</li>
+  </ul>
+
+  <h2>Scope &amp; Limits</h2>
+  <ul>
+    <li><strong>Direct dependencies + bounded code/config inspection:</strong> Analyses direct dependencies across Python (<code>requirements*.txt</code>, <code>constraints*.txt</code>, <code>pyproject.toml</code>, <code>poetry.lock</code>, <code>Pipfile</code>/<code>Pipfile.lock</code>, static AST <code>setup.py</code>/<code>setup.cfg</code>) and Node.js (<code>package.json</code>, <code>package-lock.json</code>, <code>npm-shrinkwrap.json</code>), and additionally inspects a bounded sample of source files (for imports and advisory-mentioned symbols) plus configuration files (<code>Dockerfile</code>, <code>docker-compose.yml</code>, <code>.env.example</code>, <code>settings*.py</code>, CI workflows).</li>
+    <li><strong>Transitive dependencies:</strong> Lockfile-only transitive entries are surfaced as informational notices (<code>transitive (lockfile only)</code>), but full transitive dependency resolution is out of scope.</li>
+    <li><strong>Static analysis only:</strong> Repositories are never cloned, built, or executed; absence of a code-use match never proves a repository is unaffected.</li>
+  </ul>
+
+  <h2>Four-Dimension Combination Rules (R10)</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Package / Version</th>
+          <th>Code-Use Evidence</th>
+          <th>Configuration Evidence</th>
+          <th>Overall Outcome &amp; Confidence</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Exact version in affected range</td>
+          <td>Import / symbol matched (or bounded sample negative)</td>
+          <td>No conditions or confirmed</td>
+          <td>Likely affected · High</td>
+        </tr>
+        <tr>
+          <td>Exact version in affected range</td>
+          <td>Any</td>
+          <td>Unverified or contradicted condition</td>
+          <td>Likely affected · Medium (capped)</td>
+        </tr>
+        <tr>
+          <td>Constraint overlaps affected range</td>
+          <td>Any (supporting only)</td>
+          <td>Any</td>
+          <td>Potentially affected · Medium</td>
+        </tr>
+        <tr>
+          <td>Exact version outside range / constraint disjoint</td>
+          <td>Any</td>
+          <td>Any</td>
+          <td>Likely not affected · High (exact) / Medium (constraint)</td>
+        </tr>
+        <tr>
+          <td>Direct dependency absent</td>
+          <td>Not applicable</td>
+          <td>Not applicable</td>
+          <td>Likely not affected · High (notes transitive lockfile hit if any)</td>
+        </tr>
+        <tr>
+          <td>Advisory/repo/version unresolvable</td>
+          <td>Any</td>
+          <td>Any</td>
+          <td>Unable to determine · Low</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Test-Case Matrix</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Scenario</th>
+          <th>Expected Outcome</th>
+          <th>Expected Confidence</th>
+          <th>Rule</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Exact version in affected range</td><td>{{ outcome_badge("Likely affected") }}</td><td>High</td><td>Rule-3: <code>exact-in-range</code></td></tr>
+        <tr><td>Exact fixed or outside range</td><td>{{ outcome_badge("Likely not affected") }}</td><td>High</td><td>Rule-4: <code>exact-outside-range</code> / <code>fixed-guaranteed</code></td></tr>
+        <tr><td>Constraint overlaps affected range</td><td>{{ outcome_badge("Potentially affected") }}</td><td>Medium</td><td>Rule-5: <code>constraint-overlaps</code></td></tr>
+        <tr><td>Constraint disjoint / guarantees fixed</td><td>{{ outcome_badge("Likely not affected") }}</td><td>Medium</td><td>Rule-6: <code>constraint-disjoint</code> / <code>fixed-guaranteed</code></td></tr>
+        <tr><td>Direct package absent</td><td>{{ outcome_badge("Likely not affected") }}</td><td>High</td><td>Rule-2: Absent from manifests</td></tr>
+        <tr><td>Only transitive in lockfile</td><td>{{ outcome_badge("Likely not affected") }}</td><td>High</td><td>Rule-2 + R6 informational transitive notice</td></tr>
+        <tr><td>Monorepo with mixed modules</td><td>Most severe wins</td><td>Winning module</td><td>Aggregation severity order</td></tr>
+        <tr><td>Manifest vs lockfile conflict</td><td>Lockfile result</td><td>Medium</td><td>Conflict cap at Medium</td></tr>
+        <tr><td>Unparsable version (git/URL)</td><td>{{ outcome_badge("Unable to determine") }}</td><td>Low</td><td>Rule-8: <code>unparsable</code></td></tr>
+        <tr><td>Advisory missing ranges / unmapped</td><td>{{ outcome_badge("Unable to determine") }}</td><td>Low</td><td>Rule-1: Missing range/mapping</td></tr>
+        <tr><td>Truncated GitHub tree</td><td>Evaluated</td><td>Low</td><td>Truncation cap at Low</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Design Decisions</h2>
+  <ul>
+    <li><strong>API-only analysis (no cloning/executing):</strong> Fetches only git trees and required files via GitHub REST API, eliminating arbitrary code execution risks and keeping runs fast.</li>
+    <li><strong>Separate confidence from outcome:</strong> Outcome reflects vulnerability applicability, while confidence communicates evidence quality (lockfile vs constraint, heuristic CPE mapping, truncation, unverified conditions).</li>
+    <li><strong>Multi-source advisory authority:</strong> NVD API 2.0 provides authoritative CVE metadata/CVSS/CWE, while GitHub Advisory Database and OSV.dev supply structured package ecosystems, ranges, and affected symbols.</li>
+  </ul>
+
+  <h2>Report Formats</h2>
+  <ul>
+    <li><strong>JSON (<code>report.json</code>):</strong> Canonical machine-readable schema (<code>docs/report.schema.json</code>) with provenance, 4 dimensions, evidence, decision trace, and API usage.</li>
+    <li><strong>HTML (<code>report.html</code>):</strong> Self-contained offline 13-section review report with print stylesheet and strict Jinja2 autoescaping.</li>
+    <li><strong>Markdown (CLI <code>--format md</code>):</strong> Concise CLI-friendly review format.</li>
+    <li><strong>PDF:</strong> Generated directly in the browser via <em>Print / Save as PDF</em> (<code>window.print()</code>) using the print stylesheet.</li>
+  </ul>
+</section>
+{% endblock %}

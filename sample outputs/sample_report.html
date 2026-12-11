@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CVE Sentinel Report — CVE-2018-18074</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #1d4ed8;
+    }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1.5rem;
+      line-height: 1.5;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    header { margin-bottom: 1.5rem; }
+    .banner {
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      border-left: 6px solid #475569;
+      background: var(--card);
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .banner-likely-affected { border-left-color: #b91c1c; background: #fef2f2; }
+    .banner-potentially-affected { border-left-color: #b45309; background: #fffbeb; }
+    .banner-likely-not-affected { border-left-color: #15803d; background: #f0fdf4; }
+    .banner-unable-to-determine { border-left-color: #475569; background: #f1f5f9; }
+    .card-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .layers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }
+    .layer-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      background: #f8fafc;
+    }
+    .layer-status { font-weight: 700; margin: 0.25rem 0; }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 0.4rem 1rem;
+    }
+    .kv-grid dt { font-weight: 600; color: var(--muted); }
+    .kv-grid dd { margin: 0; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; }
+    .alert-box {
+      border: 1px solid #f59e0b;
+      background: #fffbeb;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+    }
+    .module-details { margin-top: 0.75rem; }
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0.5rem;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    a { color: var(--accent); }
+    footer { color: var(--muted); font-size: 0.9rem; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>CVE Sentinel Assessment Report</h1>
+      <p>
+        <strong>CVE-2018-18074</strong>
+        · acme/sample-py-app
+         @ <code>a1b2c3d</code>
+        · Generated 2026-12-11T14:57:35Z
+      </p>
+    </header>
+
+    
+    <div class="banner banner-likely-affected">
+      <h2>Outcome: Likely affected (Confidence: High)</h2>
+      <p>requests 2.19.1 (poetry.lock) is within the affected range (2.19.1 is inside affected range (&lt; 2.20.0).).</p>
+    </div>
+
+    
+
+<section id="layers" class="card-section">
+  <h2>1. The Four Assessment Layers</h2>
+  <div class="layers-grid">
+    <div class="layer-card">
+      <h3>Package &amp; Version</h3>
+      
+      
+        <p class="layer-status">APPLICABLE (1 module)</p>
+        <p>2.19.1</p>
+      
+    </div>
+
+    <div class="layer-card">
+      <h3>Code Use</h3>
+      
+        <p class="layer-status">IMPORT FOUND (1)</p>
+        <p>src/app.py:1</p>
+      
+    </div>
+
+    <div class="layer-card">
+      <h3>Configuration</h3>
+      
+        <p class="layer-status">NO CONDITIONS STATED</p>
+        <p>No platform or feature conditions detected</p>
+      
+    </div>
+
+    <div class="layer-card">
+      <h3>Overall Assessment</h3>
+      <p class="layer-status">Likely affected</p>
+      <p>Confidence: High</p>
+    </div>
+  </div>
+</section>
+
+<section id="advisory" class="card-section">
+  <h2>2. Advisory Details</h2>
+  <dl class="kv-grid">
+    <dt>Identifier</dt>
+    <dd>
+      CVE-2018-18074
+      
+        (GHSA-x84v-xcm2-53pg)
+      
+    </dd>
+
+    <dt>Title</dt>
+    <dd>Requests sends Authorization header on HTTP redirect to same host with different scheme</dd>
+
+    <dt>Affected Component</dt>
+    <dd>
+      PyPI / requests
+      (mapping: authoritative)
+    </dd>
+
+    <dt>Affected Ranges</dt>
+    <dd>
+      
+        
+          <code>&lt; 2.20.0</code>
+        
+      
+    </dd>
+
+    <dt>Fixed Versions</dt>
+    <dd>
+      
+        2.20.0
+      
+    </dd>
+
+    <dt>Severity / CVSS</dt>
+    <dd>
+      HIGH
+      
+        (7.5 · CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N)
+      
+    </dd>
+
+    <dt>Conditions</dt>
+    <dd>
+      
+        None stated
+      
+    </dd>
+
+    <dt>Source</dt>
+    <dd>
+      GitHub Advisory Database
+      
+        · <a href="https://github.com/advisories/GHSA-x84v-xcm2-53pg" target="_blank" rel="noopener noreferrer">View advisory</a>
+      
+    </dd>
+  </dl>
+
+  
+    <h3>Description</h3>
+    <p class="prose-block">The Requests package before 2.20.0 for Python sends an HTTP Authorization header to an http URI upon receiving a same-hostname https-to-http redirect.</p>
+  
+
+  
+    <h3>References</h3>
+    <ul>
+      
+        <li><a href="https://github.com/advisories/GHSA-x84v-xcm2-53pg" target="_blank" rel="noopener noreferrer">https://github.com/advisories/GHSA-x84v-xcm2-53pg</a></li>
+      
+        <li><a href="https://nvd.nist.gov/vuln/detail/CVE-2018-18074" target="_blank" rel="noopener noreferrer">https://nvd.nist.gov/vuln/detail/CVE-2018-18074</a></li>
+      
+        <li><a href="https://github.com/psf/requests/issues/4716" target="_blank" rel="noopener noreferrer">https://github.com/psf/requests/issues/4716</a></li>
+      
+    </ul>
+  
+</section>
+
+<section id="repository" class="card-section">
+  <h2>3. Repository Evidence</h2>
+  <p class="meta-line">
+    Repository: <a href="https://github.com/acme/sample-py-app" target="_blank" rel="noopener noreferrer">acme/sample-py-app</a>
+     @ <code>a1b2c3d</code>
+    · Modules scanned: 1
+  </p>
+
+  
+
+  
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>Ecosystem</th>
+            <th>Dependency</th>
+            <th>Declared</th>
+            <th>Resolved</th>
+            <th>Source File</th>
+            <th>Outcome</th>
+            <th>Confidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          
+            <tr>
+              <td><code>.</code></td>
+              <td>PyPI</td>
+              <td>requests</td>
+              <td><code>^2.19</code></td>
+              <td><code>2.19.1</code></td>
+              <td>
+                
+                
+                
+                  <a href="https://github.com/acme/sample-py-app/blob/a1b2c3d4e5f60708090a0b0c0d0e0f1011121314/poetry.lock" target="_blank" rel="noopener noreferrer">poetry.lock</a>
+                
+              </td>
+              <td>Likely affected</td>
+              <td>High</td>
+            </tr>
+          
+        </tbody>
+      </table>
+    </div>
+
+    
+      <details class="module-details">
+        <summary>Module details: <code>.</code></summary>
+        <p><strong>Version comparison:</strong> 2.19.1 is inside affected range (&lt; 2.20.0).</p>
+        <p><strong>Code-use evidence:</strong></p>
+        
+          <ul>
+            
+              <li>
+                <a href="https://github.com/acme/sample-py-app/blob/a1b2c3d4e5f60708090a0b0c0d0e0f1011121314/src/app.py" target="_blank" rel="noopener noreferrer">src/app.py:1</a>
+                <pre><code>import requests</code></pre>
+              </li>
+            
+          </ul>
+        
+        <p><strong>Configuration evidence:</strong></p>
+        
+          <p>None inspected.</p>
+        
+      </details>
+    
+  
+</section>
+
+<section id="reasoning" class="card-section">
+  <h2>4. Reasoning Trail</h2>
+  <ol class="reasoning-list">
+    
+      <li>
+        <span>Advisory CVE-2018-18074 retrieved from GitHub Advisory Database (mapping: authoritative).</span>
+        
+          <span class="step-links">
+            
+              [<a href="https://github.com/advisories/GHSA-x84v-xcm2-53pg" target="_blank" rel="noopener noreferrer">evidence</a>]
+            
+          </span>
+        
+      </li>
+    
+      <li>
+        <span>Target package: PyPI/requests. Affected range: &lt; 2.20.0. Fixed: 2.20.0.</span>
+        
+      </li>
+    
+      <li>
+        <span>Analysed 1 PyPI module(s) across 2 supported file(s).</span>
+        
+      </li>
+    
+      <li>
+        <span>Module &#39;.&#39;: requests 2.19.1 (poetry.lock) is within the affected range (2.19.1 is inside affected range (&lt; 2.20.0).).</span>
+        
+          <span class="step-links">
+            
+              [<a href="https://github.com/acme/sample-py-app/blob/a1b2c3d4e5f60708090a0b0c0d0e0f1011121314/poetry.lock" target="_blank" rel="noopener noreferrer">evidence</a>]
+            
+              [<a href="https://github.com/acme/sample-py-app/blob/a1b2c3d4e5f60708090a0b0c0d0e0f1011121314/pyproject.toml" target="_blank" rel="noopener noreferrer">evidence</a>]
+            
+              [<a href="https://github.com/acme/sample-py-app/blob/a1b2c3d4e5f60708090a0b0c0d0e0f1011121314/poetry.lock" target="_blank" rel="noopener noreferrer">evidence</a>]
+            
+          </span>
+        
+      </li>
+    
+      <li>
+        <span>Advisory conditions: none stated.</span>
+        
+      </li>
+    
+      <li>
+        <span>Overall outcome: Likely affected. Confidence: High.</span>
+        
+      </li>
+    
+  </ol>
+</section>
+
+<section id="limitations" class="card-section">
+  <h2>5. Assumptions &amp; Limitations</h2>
+  
+  <h3>Limitations</h3>
+  <ul>
+    
+      <li>Transitive dependencies were not analysed (out of scope); absence from direct dependencies does not exclude transitive exposure.</li>
+    
+  </ul>
+  <h3>Assumptions</h3>
+  <ul>
+    
+      <li>Direct dependencies are defined as packages declared in supported manifests (requirements*.txt, pyproject.toml, package.json).</li>
+    
+      <li>When both a lockfile and a manifest exist in the same module, the lockfile&#39;s exact resolved version takes precedence over the manifest constraint.</li>
+    
+      <li>Dependencies declared in dev/optional sections are still treated as direct dependencies and labeled with their section.</li>
+    
+      <li>Advisory platform or configuration conditions are treated as unverified unless confirmed by static evidence, and cap confidence at Medium.</li>
+    
+      <li>The repository is analyzed remotely at the latest commit of its default branch without cloning or executing code.</li>
+    
+  </ul>
+</section>
+
+    <footer>
+      CVE Sentinel v1.0.0 · Static analysis only. Not a replacement for a full SCA product.
+    </footer>
+  </div>
+</body>
+</html>

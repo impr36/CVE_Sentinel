@@ -1,0 +1,27 @@
+[
+  {
+    "ghsa_id": "GHSA-x84v-xcm2-53pg",
+    "cve_id": "CVE-2018-18074",
+    "summary": "Synthetic condition fixture based on CVE-2018-18074",
+    "description": "The Requests package before 2.20.0 for Python leaks credentials on redirect. This vulnerability only affects applications running on Windows.",
+    "severity": "HIGH",
+    "html_url": "https://github.com/advisories/GHSA-x84v-xcm2-53pg",
+    "cvss": {
+      "score": 7.5,
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+    },
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2018-18074"
+    ],
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "requests"
+        },
+        "vulnerable_version_range": "< 2.20.0",
+        "first_patched_version": "2.20.0"
+      }
+    ]
+  }
+]

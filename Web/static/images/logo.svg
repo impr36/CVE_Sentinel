@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="CVE Sentinel shield logo">
+  <path d="M16 2L4 7v8c0 7.4 5.1 14.3 12 16 6.9-1.7 12-8.6 12-16V7L16 2z" fill="#1d4ed8"/>
+  <path d="M16 5.2L7 9v6c0 5.7 3.8 11.1 9 12.6 5.2-1.5 9-6.9 9-12.6V9l-9-3.8z" fill="#0f172a"/>
+  <path d="M12.5 16.2l2.4 2.4 4.8-5.2" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

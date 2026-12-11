@@ -1,0 +1,27 @@
+[
+  {
+    "ghsa_id": "GHSA-8q59-q68h-6hv4",
+    "cve_id": "CVE-2020-14343",
+    "summary": "Arbitrary code execution in PyYAML",
+    "description": "A vulnerability was discovered in the PyYAML library where full_load allows arbitrary code execution.",
+    "severity": "CRITICAL",
+    "html_url": "https://github.com/advisories/GHSA-8q59-q68h-6hv4",
+    "cvss": {
+      "score": 9.8,
+      "vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+    },
+    "references": [
+      "https://nvd.nist.gov/vuln/detail/CVE-2020-14343"
+    ],
+    "vulnerabilities": [
+      {
+        "package": {
+          "ecosystem": "pip",
+          "name": "PyYAML"
+        },
+        "vulnerable_version_range": "< 5.4",
+        "first_patched_version": "5.4"
+      }
+    ]
+  }
+]

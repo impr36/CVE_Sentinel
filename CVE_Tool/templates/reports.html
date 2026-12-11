@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ result.tool }} Report — {{ result.advisory.cve_id or result.advisory.ghsa_id or result.input.advisory_id }}</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #1d4ed8;
+    }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 1.5rem;
+      line-height: 1.5;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    header { margin-bottom: 1.5rem; }
+    .banner {
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      border-left: 6px solid #475569;
+      background: var(--card);
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .banner-likely-affected { border-left-color: #b91c1c; background: #fef2f2; }
+    .banner-potentially-affected { border-left-color: #b45309; background: #fffbeb; }
+    .banner-likely-not-affected { border-left-color: #15803d; background: #f0fdf4; }
+    .banner-unable-to-determine { border-left-color: #475569; background: #f1f5f9; }
+    .card-section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .layers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }
+    .layer-card {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+      background: #f8fafc;
+    }
+    .layer-status { font-weight: 700; margin: 0.25rem 0; }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 0.4rem 1rem;
+    }
+    .kv-grid dt { font-weight: 600; color: var(--muted); }
+    .kv-grid dd { margin: 0; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--border); }
+    th { background: #f1f5f9; }
+    .alert-box {
+      border: 1px solid #f59e0b;
+      background: #fffbeb;
+      padding: 0.75rem 1rem;
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+    }
+    .module-details { margin-top: 0.75rem; }
+    .reasoning-list li { margin-bottom: 0.6rem; }
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0.5rem;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    a { color: var(--accent); }
+    footer { color: var(--muted); font-size: 0.9rem; margin-top: 1.5rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>{{ result.tool }} Assessment Report</h1>
+      <p>
+        <strong>{{ result.advisory.cve_id or result.advisory.ghsa_id or result.input.advisory_id }}</strong>
+        · {{ result.repository.owner }}/{{ result.repository.repo }}
+        {% if result.repository.commit_sha %} @ <code>{{ result.repository.commit_sha[:7] }}</code>{% endif %}
+        · Generated {{ result.generated_at }}
+      </p>
+    </header>
+
+    {% set slug = result.summary.outcome | lower | replace(" ", "-") %}
+    <div class="banner banner-{{ slug }}">
+      <h2>Outcome: {{ result.summary.outcome }} (Confidence: {{ result.summary.confidence }})</h2>
+      <p>{{ result.summary.principal_reason }}</p>
+    </div>
+
+    {% include "_sections.html" %}
+
+    <footer>
+      {{ result.tool }} v{{ result.version }} · Static analysis only. Not a replacement for a full SCA product.
+    </footer>
+  </div>
+</body>
+</html>

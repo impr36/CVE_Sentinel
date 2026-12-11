@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+{% from "_outcome_macro.html" import outcome_badge %}
+{% block title %}{{ canonical.advisory.cve_id or canonical.advisory.ghsa_id or canonical.input.advisory_id }} — {{ app_name }}{% endblock %}
+{% block main_class %}container container-wide{% endblock %}
+
+{% block content %}
+{% set outcome = canonical.assessment.outcome %}
+{% set slug = outcome | lower | replace(" ", "-") %}
+{% set conf = canonical.assessment.confidence %}
+{% set conf_num = 3 if conf == "High" else (2 if conf == "Medium" else 1) %}
+
+{# 1. Verdict Banner #}
+<section class="outcome-banner banner-{{ slug }}" aria-label="Assessment verdict">
+  <div class="outcome-top">
+    <div class="outcome-main">
+      {{ outcome_badge(outcome, uppercase=true) }}
+    </div>
+    <div class="confidence-pill" aria-label="Confidence: {{ conf }}, {{ conf_num }} of 3">
+      <span>Confidence: <strong>{{ conf }}</strong></span>
+      <span class="meter" aria-hidden="true">
+        <span class="seg {{ 'filled' if conf_num >= 1 else '' }}"></span>
+        <span class="seg {{ 'filled' if conf_num >= 2 else '' }}"></span>
+        <span class="seg {{ 'filled' if conf_num >= 3 else '' }}"></span>
+      </span>
+    </div>
+  </div>
+  <p id="verdict-summary-text" class="principal-reason">
+    {{ canonical.advisory.cve_id or canonical.advisory.ghsa_id or canonical.input.advisory_id }} on
+    {{ canonical.repository.owner }}/{{ canonical.repository.repo }}: {{ outcome }} ({{ conf }} confidence) —
+    {{ canonical.assessment.summary }}
+  </p>
+</section>
+
+{# 2. Sticky Download Bar #}
+<div class="sticky-actions" role="region" aria-label="Report actions">
+  <div class="action-bar">
+    <a class="btn btn-secondary" href="/assessment/{{ result_id }}/report.json">Download JSON</a>
+    <a class="btn btn-secondary" href="/assessment/{{ result_id }}/report.html">Download HTML Report</a>
+    <button id="print-pdf-btn" type="button" class="btn btn-secondary">Print / Save as PDF</button>
+    <button id="copy-summary-btn" type="button" class="btn btn-secondary">Copy summary</button>
+    <span id="copy-status" class="copy-feedback" aria-live="polite"></span>
+  </div>
+  <a class="btn btn-primary" href="/">New assessment</a>
+</div>
+
+{# 3. Assessment Breakdown (4 dimensions side-by-side) #}
+<section id="breakdown" class="card-section">
+  <h2>Assessment Breakdown</h2>
+  <div class="layers-grid">
+    {% for dim_key in ["package_version", "code_use", "configuration", "overall"] %}
+      {% set dim = canonical.dimensions[dim_key] %}
+      <article class="layer-card">
+        <h3>{{ dim.name }}</h3>
+        <span class="status-chip">{{ dim.status }}</span>
+        <p class="help-text">{{ dim.rationale }}</p>
+        {% if dim.evidence %}
+          <details>
+            <summary>Evidence ({{ dim.evidence | length }})</summary>
+            <pre><code>{{ dim.evidence | tojson(indent=2) }}</code></pre>
+          </details>
+        {% endif %}
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+{# 4 & 5. Advisory Card + Repository Card #}
+<div class="two-col">
+  <section id="advisory" class="card-section">
+    <h2>Advisory</h2>
+    <dl class="kv-grid">
+      <dt>ID &amp; Aliases</dt>
+      <dd>
+        <strong>{{ canonical.advisory.cve_id or canonical.advisory.ghsa_id or canonical.input.advisory_id }}</strong>
+        {% if canonical.advisory.aliases %}
+          ({{ canonical.advisory.aliases | join(", ") }})
+        {% endif %}
+      </dd>
+      <dt>Published</dt>
+      <dd>{{ canonical.advisory.published_date or "Unknown" }}</dd>
+      <dt>Package / Ecosystem</dt>
+      <dd>{{ canonical.advisory.ecosystem or "Unknown" }} / {{ canonical.advisory.package_name or "Unmapped" }} ({{ canonical.advisory.mapping_method }})</dd>
+      <dt>Severity / CVSS</dt>
+      <dd>
+        {{ canonical.advisory.severity or "Unknown" }}
+        {% if canonical.advisory.cvss_score is not none %}
+          · {{ canonical.advisory.cvss_score }}
+          {% if canonical.advisory.cvss_version %}(CVSS v{{ canonical.advisory.cvss_version }}){% endif %}
+          {% if canonical.advisory.cvss_vector %}<br><code>{{ canonical.advisory.cvss_vector }}</code>{% endif %}
+        {% endif %}
+      </dd>
+      <dt>CWE</dt>
+      <dd>{{ (canonical.advisory.cwes | join(", ")) if canonical.advisory.cwes else "None listed" }}</dd>
+      <dt>Affected Ranges</dt>
+      <dd>
+        {% if canonical.advisory.affected_ranges %}
+          {% for r in canonical.advisory.affected_ranges %}<code>{{ r.raw_range }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+        {% else %}None extracted{% endif %}
+      </dd>
+      <dt>Fixed Versions</dt>
+      <dd>{{ (canonical.advisory.fixed_versions | join(", ")) if canonical.advisory.fixed_versions else "None listed" }}</dd>
+      <dt>Conditions</dt>
+      <dd>
+        {% if canonical.advisory.conditions %}
+          <ul>
+            {% for c in canonical.advisory.conditions %}
+              <li>[{{ c.status }} · {{ "verifiable" if c.verifiable else "unverifiable" }}] {{ c.description }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}None stated{% endif %}
+      </dd>
+    </dl>
+
+    {% if canonical.advisory.description %}
+      <h3>Description</h3>
+      <p>{{ canonical.advisory.description }}</p>
+    {% endif %}
+
+    {% if canonical.advisory.provenance %}
+      <details>
+        <summary>Data provenance per field</summary>
+        <ul>
+          {% for field, src in canonical.advisory.provenance.items() %}
+            <li><strong>{{ field }}:</strong> {{ src }}</li>
+          {% endfor %}
+        </ul>
+      </details>
+    {% endif %}
+
+    {% if canonical.advisory.tagged_references or canonical.advisory.references %}
+      <details>
+        <summary>References ({{ (canonical.advisory.tagged_references or canonical.advisory.references) | length }})</summary>
+        <ul>
+          {% if canonical.advisory.tagged_references %}
+            {% for tref in canonical.advisory.tagged_references[:12] %}
+              <li>
+                {% for tag in tref.tags %}<span class="tag-pill">{{ tag }}</span> {% endfor %}
+                <a href="{{ tref.url }}" target="_blank" rel="noopener noreferrer">{{ tref.url }}</a>
+              </li>
+            {% endfor %}
+          {% else %}
+            {% for ref in canonical.advisory.references[:12] %}
+              <li><a href="{{ ref }}" target="_blank" rel="noopener noreferrer">{{ ref }}</a></li>
+            {% endfor %}
+          {% endif %}
+        </ul>
+      </details>
+    {% endif %}
+  </section>
+
+  <section id="repository" class="card-section">
+    <h2>Repository</h2>
+    <dl class="kv-grid">
+      <dt>Owner / Repo</dt>
+      <dd><a href="{{ canonical.repository.url }}" target="_blank" rel="noopener noreferrer">{{ canonical.repository.owner }}/{{ canonical.repository.repo }}</a></dd>
+      <dt>Branch</dt>
+      <dd><code>{{ canonical.repository.default_branch }}</code></dd>
+      <dt>Commit SHA</dt>
+      <dd><code>{{ canonical.repository.commit_sha }}</code></dd>
+      <dt>Modules Discovered</dt>
+      <dd>{{ canonical.repository.modules_scanned }}</dd>
+      <dt>Manifest / Lockfiles</dt>
+      <dd>
+        {% if canonical.repository.supported_files_found %}
+          <ul>
+            {% for f in canonical.repository.supported_files_found[:15] %}<li><code>{{ f }}</code></li>{% endfor %}
+          </ul>
+        {% else %}None found{% endif %}
+      </dd>
+      <dt>API Usage</dt>
+      <dd>
+        {{ canonical.api_usage.requests_used or 0 }} used /
+        {% if canonical.api_usage.rate_limit_remaining is not none %}
+          {{ canonical.api_usage.rate_limit_remaining }} remaining
+          {% if canonical.api_usage.rate_limit_limit %}(limit {{ canonical.api_usage.rate_limit_limit }}){% endif %}
+        {% else %}
+          remaining unknown
+        {% endif %}
+        · {{ canonical.api_usage.raw_files_fetched or canonical.api_usage.files_fetched or 0 }} raw file(s) fetched
+      </dd>
+      <dt>Tree Status</dt>
+      <dd>{{ "Truncated (confidence lowered)" if canonical.repository.tree_truncated else "Complete" }}</dd>
+    </dl>
+  </section>
+</div>
+
+{# 6. Dependency Evidence Table #}
+<section id="dependency-evidence" class="card-section">
+  <h2>Dependency Evidence</h2>
+  {% if canonical.evidence.conflicts %}
+    <div class="alert-box">
+      <strong>Conflicts Detected:</strong>
+      <ul>
+        {% for c in canonical.evidence.conflicts %}
+          <li>
+            <strong>{{ c.kind }}</strong> ({{ c.module_path }}):
+            <a href="{{ c.url_a }}" target="_blank" rel="noopener noreferrer">{{ c.file_a }}</a> (<code>{{ c.value_a }}</code>)
+            vs
+            <a href="{{ c.url_b }}" target="_blank" rel="noopener noreferrer">{{ c.file_b }}</a> (<code>{{ c.value_b }}</code>)
+            — {{ c.resolution }}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% if canonical.evidence.modules %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>Manifest</th>
+            <th>Scope</th>
+            <th>Declared</th>
+            <th>Resolved</th>
+            <th>Comparison (R8)</th>
+            <th>Conflict</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for mod in canonical.evidence.modules %}
+            <tr>
+              <td><code>{{ mod.module_path }}</code></td>
+              <td>
+                {% set fpath = mod.version_source_file or mod.manifest_file %}
+                {% set furl = mod.version_source_url or mod.manifest_url %}
+                {% if fpath and furl %}
+                  <a href="{{ furl }}" target="_blank" rel="noopener noreferrer">{{ fpath }}</a>
+                {% elif fpath %}
+                  {{ fpath }}
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ mod.scope or ("transitive (lockfile only)" if mod.transitive_lockfile_only else "—") }}</td>
+              <td><code>{{ mod.declared_constraint or "—" }}</code></td>
+              <td><code>{{ mod.resolved_version or mod.transitive_lockfile_version or "—" }}</code> <span class="tag-pill">{{ mod.version_kind }}</span></td>
+              <td><code>{{ mod.comparison_code }}</code></td>
+              <td>{{ "Yes" if mod.conflicts else "No" }}</td>
+              <td>{{ mod.reason }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>No target-ecosystem modules discovered in repository.</p>
+  {% endif %}
+</section>
+
+{# 7. Code-Use and Configuration Evidence Tables #}
+<section id="code-config-evidence" class="card-section">
+  <h2>Code-Use &amp; Configuration Evidence</h2>
+  <h3>Code-Use Evidence</h3>
+  {% if canonical.evidence.code_use %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>File</th><th>Line</th><th>Snippet</th><th>Type</th><th>Match Scope</th></tr>
+        </thead>
+        <tbody>
+          {% for ce in canonical.evidence.code_use %}
+            <tr>
+              <td><a href="{{ ce.file_url }}" target="_blank" rel="noopener noreferrer">{{ ce.file_path }}</a></td>
+              <td>{{ ce.line_number }}</td>
+              <td><code>{{ ce.snippet }}</code></td>
+              <td><code>{{ ce.matched_symbol }}</code></td>
+              <td><span class="tag-pill">{{ ce.match_scope }}</span></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="help-text">No matching imports or vulnerable symbols were found in the bounded sample of repository source files (search is non-exhaustive; absence never proves non-impact).</p>
+  {% endif %}
+
+  <h3>Configuration Evidence</h3>
+  {% if canonical.evidence.configuration %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>Condition</th><th>Status</th><th>Verifiable</th><th>File</th><th>Note</th></tr>
+        </thead>
+        <tbody>
+          {% for cfg in canonical.evidence.configuration %}
+            <tr>
+              <td>{{ cfg.condition }}</td>
+              <td><span class="tag-pill">{{ cfg.status }}</span></td>
+              <td>{{ "Yes" if cfg.verifiable else "No" }}</td>
+              <td>
+                {% if cfg.file_url and cfg.file_path %}
+                  <a href="{{ cfg.file_url }}" target="_blank" rel="noopener noreferrer">{{ cfg.file_path }}</a>
+                {% else %}{{ cfg.file_path or "—" }}{% endif %}
+              </td>
+              <td>{{ cfg.note }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="help-text">No advisory configuration conditions detected, or no matching config evidence found in bounded config inspection.</p>
+  {% endif %}
+</section>
+
+{# 8. Decision Trace #}
+<section id="decision-trace" class="card-section">
+  <h2>Decision Trace</h2>
+  <ol class="trace-list">
+    {% for step in canonical.decision_trace %}
+      <li class="trace-item">
+        <span class="trace-badge trace-{{ step.status }}">{{ step.status }}</span>
+        <div>
+          <strong>Step {{ step.step_number }}{% if step.rule_id %} ({{ step.rule_id }}){% endif %}:</strong>
+          {{ step.statement }}
+          {% if step.evidence_urls %}
+            {% for u in step.evidence_urls %}
+              [<a href="{{ u }}" target="_blank" rel="noopener noreferrer">source</a>]
+            {% endfor %}
+          {% endif %}
+        </div>
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+
+{# 9. Limitations & Recommended Next Steps #}
+<section id="limitations" class="card-section two-col">
+  <div>
+    <h2>Limitations</h2>
+    <ul>
+      {% for lim in canonical.limitations %}<li>{{ lim }}</li>{% endfor %}
+    </ul>
+  </div>
+  <div>
+    <h2>Recommended Next Steps</h2>
+    <ul>
+      {% for rec in canonical.recommendations %}<li>{{ rec }}</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+
+{# 10. Warnings Panel #}
+{% if canonical.warnings %}
+  <section id="warnings" class="card-section alert-box" aria-label="Warnings">
+    <h2>Warnings</h2>
+    <ul>
+      {% for w in canonical.warnings %}<li>{{ w }}</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/results.js" defer></script>
+{% endblock %}

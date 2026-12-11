@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ error_title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="card-section error-page" role="alert">
+  <h1>{{ error_title }}</h1>
+  <p class="error-lead">{{ error_message }}</p>
+
+  {% if reset_utc or reset_local or reset_epoch %}
+    <div class="error-hint-box">
+      {% if reset_utc %}
+        <p><strong>Reset (UTC):</strong> {{ reset_utc }}</p>
+      {% endif %}
+      {% if reset_local or reset_epoch %}
+        <p><strong>Reset (Local):</strong> <span id="rate-limit-local-time">{{ reset_local or reset_utc }}</span></p>
+      {% endif %}
+      {% if reset_epoch %}
+        <p><strong>Countdown:</strong> <span id="rate-limit-countdown" data-reset-epoch="{{ reset_epoch }}">--:--</span></p>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if error_hint %}
+    <div class="error-hint-box">
+      <p>{{ error_hint }}</p>
+    </div>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="btn btn-primary" href="/">Back to the form</a>
+    {% if ref_id %}
+      <span class="help-text">Reference: <code>{{ ref_id }}</code></span>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if reset_epoch %}
+  <script src="/static/js/error.js" defer></script>
+{% endif %}
+{% endblock %}

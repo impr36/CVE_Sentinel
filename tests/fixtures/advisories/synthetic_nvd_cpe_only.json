@@ -1,0 +1,48 @@
+{
+  "resultsPerPage": 1,
+  "totalResults": 1,
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2018-18074",
+        "descriptions": [
+          {
+            "lang": "en",
+            "value": "The Requests package before 2.20.0 for Python sends an HTTP Authorization header to an http URI upon receiving a same-hostname https-to-http redirect."
+          }
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {
+              "cvssData": {
+                "baseScore": 7.5,
+                "baseSeverity": "HIGH",
+                "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+              }
+            }
+          ]
+        },
+        "references": [
+          {
+            "url": "https://nvd.nist.gov/vuln/detail/CVE-2018-18074"
+          }
+        ],
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "cpeMatch": [
+                  {
+                    "vulnerable": true,
+                    "criteria": "cpe:2.3:a:python:requests:*:*:*:*:*:*:*:*",
+                    "versionEndExcluding": "2.20.0"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

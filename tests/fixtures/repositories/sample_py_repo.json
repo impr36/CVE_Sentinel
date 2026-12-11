@@ -1,0 +1,14 @@
+{
+  "owner": "acme",
+  "repo": "sample-py-app",
+  "default_branch": "main",
+  "commit_sha": "a1b2c3d4e5f60708090a0b0c0d0e0f1011121314",
+  "tree": [
+    "pyproject.toml",
+    "poetry.lock",
+    "src/app.py"
+  ],
+  "files": {
+    "src/app.py": "import requests\n\ndef fetch():\n    return requests.get('https://example.com')\n"
+  }
+}

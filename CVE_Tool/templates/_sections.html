@@ -1,0 +1,282 @@
+{# Shared report sections included by both the CLI standalone HTML report and the Web GUI result page.
+   Autoescape is always enabled and |safe is never used anywhere. #}
+
+<section id="layers" class="card-section">
+  <h2>1. The Four Assessment Layers</h2>
+  <div class="layers-grid">
+    <div class="layer-card">
+      <h3>Package &amp; Version</h3>
+      {% set found_modules = result.evidence.modules | selectattr("package_found") | list %}
+      {% if found_modules %}
+        <p class="layer-status">APPLICABLE ({{ found_modules | length }} module{{ "s" if found_modules | length != 1 else "" }})</p>
+        <p>{{ found_modules[0].resolved_version or found_modules[0].declared_constraint or "Unpinned" }}</p>
+      {% else %}
+        <p class="layer-status">NOT DECLARED DIRECTLY</p>
+        <p>Package absent from direct manifests</p>
+      {% endif %}
+    </div>
+
+    <div class="layer-card">
+      <h3>Code Use</h3>
+      {% if result.evidence.code_use %}
+        <p class="layer-status">IMPORT FOUND ({{ result.evidence.code_use | length }})</p>
+        <p>{{ result.evidence.code_use[0].file_path }}:{{ result.evidence.code_use[0].line_number }}</p>
+      {% else %}
+        <p class="layer-status">NO IMPORT MATCHED</p>
+        <p>Bounded static search (supporting only)</p>
+      {% endif %}
+    </div>
+
+    <div class="layer-card">
+      <h3>Configuration</h3>
+      {% if result.evidence.configuration %}
+        <p class="layer-status">CONDITIONS UNVERIFIED ({{ result.evidence.configuration | length }})</p>
+        <p>{{ result.evidence.configuration[0].condition }}</p>
+      {% else %}
+        <p class="layer-status">NO CONDITIONS STATED</p>
+        <p>No platform or feature conditions detected</p>
+      {% endif %}
+    </div>
+
+    <div class="layer-card">
+      <h3>Overall Assessment</h3>
+      <p class="layer-status">{{ result.summary.outcome }}</p>
+      <p>Confidence: {{ result.summary.confidence }}</p>
+    </div>
+  </div>
+</section>
+
+<section id="advisory" class="card-section">
+  <h2>2. Advisory Details</h2>
+  <dl class="kv-grid">
+    <dt>Identifier</dt>
+    <dd>
+      {{ result.advisory.cve_id or result.advisory.ghsa_id or result.input.advisory_id }}
+      {% if result.advisory.ghsa_id and result.advisory.cve_id %}
+        ({{ result.advisory.ghsa_id }})
+      {% endif %}
+    </dd>
+
+    <dt>Title</dt>
+    <dd>{{ result.advisory.title or "—" }}</dd>
+
+    <dt>Affected Component</dt>
+    <dd>
+      {{ result.advisory.ecosystem or "Unknown" }} / {{ result.advisory.package_name or "Unmapped" }}
+      (mapping: {{ result.advisory.mapping_method }})
+    </dd>
+
+    <dt>Affected Ranges</dt>
+    <dd>
+      {% if result.advisory.affected_ranges %}
+        {% for rng in result.advisory.affected_ranges %}
+          <code>{{ rng.raw_range }}</code>{% if not loop.last %}, {% endif %}
+        {% endfor %}
+      {% else %}
+        None extracted
+      {% endif %}
+    </dd>
+
+    <dt>Fixed Versions</dt>
+    <dd>
+      {% if result.advisory.fixed_versions %}
+        {{ result.advisory.fixed_versions | join(", ") }}
+      {% else %}
+        None listed
+      {% endif %}
+    </dd>
+
+    <dt>Severity / CVSS</dt>
+    <dd>
+      {{ result.advisory.severity or "Unknown" }}
+      {% if result.advisory.cvss_score is not none %}
+        ({{ result.advisory.cvss_score }}{% if result.advisory.cvss_vector %} · {{ result.advisory.cvss_vector }}{% endif %})
+      {% endif %}
+    </dd>
+
+    <dt>Conditions</dt>
+    <dd>
+      {% if result.advisory.conditions %}
+        <ul>
+          {% for cond in result.advisory.conditions %}
+            <li>[{{ cond.status }}] {{ cond.description }}</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        None stated
+      {% endif %}
+    </dd>
+
+    <dt>Source</dt>
+    <dd>
+      {{ result.advisory.source or "—" }}
+      {% if result.advisory.source_url %}
+        · <a href="{{ result.advisory.source_url }}" target="_blank" rel="noopener noreferrer">View advisory</a>
+      {% endif %}
+    </dd>
+  </dl>
+
+  {% if result.advisory.description %}
+    <h3>Description</h3>
+    <p class="prose-block">{{ result.advisory.description }}</p>
+  {% endif %}
+
+  {% if result.advisory.references %}
+    <h3>References</h3>
+    <ul>
+      {% for ref in result.advisory.references[:10] %}
+        <li><a href="{{ ref }}" target="_blank" rel="noopener noreferrer">{{ ref }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</section>
+
+<section id="repository" class="card-section">
+  <h2>3. Repository Evidence</h2>
+  <p class="meta-line">
+    Repository: <a href="{{ result.repository.url }}" target="_blank" rel="noopener noreferrer">{{ result.repository.owner }}/{{ result.repository.repo }}</a>
+    {% if result.repository.commit_sha %} @ <code>{{ result.repository.commit_sha[:7] }}</code>{% endif %}
+    · Modules scanned: {{ result.repository.modules_scanned }}
+  </p>
+
+  {% if result.evidence.conflicts %}
+    <div class="alert-box">
+      <h3>Version Conflicts Detected</h3>
+      <ul>
+        {% for conflict in result.evidence.conflicts %}
+          <li>
+            <strong>{{ conflict.kind }}</strong> in module <code>{{ conflict.module_path }}</code>:
+            <a href="{{ conflict.url_a }}" target="_blank" rel="noopener noreferrer">{{ conflict.file_a }}</a> (<code>{{ conflict.value_a }}</code>)
+            vs
+            <a href="{{ conflict.url_b }}" target="_blank" rel="noopener noreferrer">{{ conflict.file_b }}</a> (<code>{{ conflict.value_b }}</code>)
+            — {{ conflict.resolution }}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  {% if result.evidence.modules %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>Ecosystem</th>
+            <th>Dependency</th>
+            <th>Declared</th>
+            <th>Resolved</th>
+            <th>Source File</th>
+            <th>Outcome</th>
+            <th>Confidence</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for mod in result.evidence.modules %}
+            <tr>
+              <td><code>{{ mod.module_path }}</code></td>
+              <td>{{ mod.ecosystem }}</td>
+              <td>{{ mod.package_name_as_written or result.advisory.package_name or "—" }}</td>
+              <td><code>{{ mod.declared_constraint or "—" }}</code></td>
+              <td><code>{{ mod.resolved_version or "—" }}</code></td>
+              <td>
+                {% set fpath = mod.version_source_file or mod.manifest_file %}
+                {% set furl = mod.version_source_url or mod.manifest_url %}
+                {% if fpath and furl %}
+                  <a href="{{ furl }}" target="_blank" rel="noopener noreferrer">{{ fpath }}</a>
+                {% elif fpath %}
+                  {{ fpath }}
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+              <td>{{ mod.outcome }}</td>
+              <td>{{ mod.confidence }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% for mod in result.evidence.modules %}
+      <details class="module-details">
+        <summary>Module details: <code>{{ mod.module_path }}</code></summary>
+        <p><strong>Version comparison:</strong> {{ mod.version_comparison }}</p>
+        <p><strong>Code-use evidence:</strong></p>
+        {% if mod.code_evidence %}
+          <ul>
+            {% for ce in mod.code_evidence %}
+              <li>
+                <a href="{{ ce.file_url }}" target="_blank" rel="noopener noreferrer">{{ ce.file_path }}:{{ ce.line_number }}</a>
+                <pre><code>{{ ce.snippet }}</code></pre>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>None matched in sampled source files.</p>
+        {% endif %}
+        <p><strong>Configuration evidence:</strong></p>
+        {% if mod.config_evidence %}
+          <ul>
+            {% for cfg in mod.config_evidence %}
+              <li>
+                [{{ cfg.status }}] {{ cfg.condition }} — {{ cfg.note }}
+                {% if cfg.file_url and cfg.file_path %}
+                  (<a href="{{ cfg.file_url }}" target="_blank" rel="noopener noreferrer">{{ cfg.file_path }}</a>)
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>None inspected.</p>
+        {% endif %}
+      </details>
+    {% endfor %}
+  {% else %}
+    <p>No module-level dependency records for the target ecosystem.</p>
+  {% endif %}
+</section>
+
+<section id="reasoning" class="card-section">
+  <h2>4. Reasoning Trail</h2>
+  <ol class="reasoning-list">
+    {% for step in result.reasoning_trail %}
+      <li>
+        <span>{{ step.statement }}</span>
+        {% if step.evidence_urls %}
+          <span class="step-links">
+            {% for u in step.evidence_urls %}
+              [<a href="{{ u }}" target="_blank" rel="noopener noreferrer">evidence</a>]
+            {% endfor %}
+          </span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section id="limitations" class="card-section">
+  <h2>5. Assumptions &amp; Limitations</h2>
+  {% if result.errors %}
+    <div class="alert-box">
+      <h3>Errors Recorded</h3>
+      <ul>
+        {% for err in result.errors %}
+          <li>{{ err }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  <h3>Limitations</h3>
+  <ul>
+    {% for lim in result.limitations %}
+      <li>{{ lim }}</li>
+    {% endfor %}
+  </ul>
+  <h3>Assumptions</h3>
+  <ul>
+    {% for asm in result.assumptions %}
+      <li>{{ asm }}</li>
+    {% endfor %}
+  </ul>
+</section>
