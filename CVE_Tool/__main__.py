@@ -38,8 +38,8 @@ def _run_legacy(argv: list[str]) -> int:
     parser.add_argument("repo_url", help="Public GitHub repository URL")
     parser.add_argument(
         "--out",
-        default="sample outputs",
-        help="Output folder for JSON and HTML reports (default: sample outputs)",
+        default="reports",
+        help="Output folder for JSON and HTML reports (default: reports)",
     )
     parser.add_argument(
         "--debug",
