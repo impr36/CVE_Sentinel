@@ -294,63 +294,34 @@ Pratyush\_Raj\_CodingTest/
 │   ├── report\_generator.py    # JSON + HTML reports
 │   └── templates/report.html
 ├── web/                                # Optional web interface
-
 │   │
-
 │   ├── \_\_init\_\_.py
-
 │   ├── app.py                          # Web application entry point
-
 │   ├── routes.py                       # Web page routes
-
 │   ├── api.py                          # Assessment API endpoints
-
 │   ├── schemas.py                      # Request/response validation
-
 │   ├── config.py                       # Web application configuration
-
 │   │
-
 │   ├── services/
-
 │   │   ├── \_\_init\_\_.py
-
 │   │   └── assessment\_service.py       # Calls core assessment pipeline
-
 │   │
-
 │   ├── templates/
-
 │   │   ├── base.html                   # Common layout
-
 │   │   ├── index.html                  # Main assessment page
-
 │   │   ├── results.html                # Assessment results
-
 │   │   └── error.html                  # Error page
-
 │   │
-
 │   └── static/
-
 │       ├── css/
-
 │       │   └── style.css               # Interface styling
-
 │       │
-
 │       ├── js/
-
 │       │   ├── main.js                 # Form interactions
-
 │       │   └── results.js              # Results rendering
-
 │       │
-
 │       └── images/
-
 │           └── logo.svg                # Application logo
-
 │                     # optional web interface (section 5)
 ├── tests/
 │   ├── fixtures/
