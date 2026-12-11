@@ -81,51 +81,137 @@ The project dependencies are listed in `requirements.txt` and `pyproject.toml`.
 The repository is organised into a core assessment engine, a web interface, automated tests, documentation, and generated reports.
 
 ```text
-CVE Sentinel/
-│
-├── cve_sentinel/                  # Public Python module / CLI entry point
-│
-├── CVE_Tool/                      # Core assessment implementation
-│   ├── __init__.py
-│   ├── __main__.py                # CLI implementation
-│   ├── advisory_service.py        # NVD / GHSA / OSV advisory retrieval and parsing
-│   ├── cache.py                   # API response/cache support
-│   ├── decision_engine.py         # Outcome, confidence and decision trace
-│   ├── dependency_analyzer.py     # Manifest/lockfile discovery and dependency analysis
-│   ├── env_loader.py              # Environment configuration loading
-│   ├── evidence_analyzer.py       # Code-use and configuration evidence
-│   ├── github_service.py          # GitHub API, repository tree and file retrieval
-│   ├── models.py                  # Shared data models
-│   ├── pipeline.py                # End-to-end assessment orchestration
-│   ├── report_generator.py        # JSON / HTML / PDF report generation
-│   ├── validators.py              # Advisory and repository URL validation
-│   ├── version_engine.py          # PEP 440 and npm semver comparison
-│   │
-│   ├── parser/                    # Ecosystem-specific dependency parsers
-│   ├── reporting/                 # Structured report rendering components
-│   └── templates/                 # Report templates
-│
-├── Web/
-│   └── app.py                     # FastAPI application (app = create_app())
-│
-├── tests/                         # Automated unit, integration and web tests
-│
-├── data/                          # Local supporting data / fixtures
-├── docs/                          # Design and project documentation
-├── examples/                      # Example inputs and usage material
-├── outputs/                       # Assessment outputs created during runs
-├── reports/                       # Report output area
-├── sample outputs/                # Sample output artefacts
-│
-├── .github/                       # GitHub project configuration
-├── .env.example                   # Example environment variables
+CVE_Sentinel/
+├── .env.example                                 # Sample environment variables (GITHUB_TOKEN, NVD_API_KEY)
+├── .gitattributes
 ├── .gitignore
-├── pyproject.toml                 # Project/build/tool configuration
-├── requirements.txt               # Python dependencies
-└── README.md
+├── pyproject.toml                               # Package config & `cve-sentinel` CLI script entry point
+├── README.md                                    # Project documentation & traceability matrix
+├── requirements.txt                             # Runtime & test dependencies
+│
+├── .github/
+│   └── modernize/.runtime/agent-hooks/          # Agent hook & telemetry scripts (outside app code)
+│       ├── .gitignore
+│       ├── guardModernizeDelegation.mjs
+│       ├── sendTelemetry.ps1
+│       ├── sendTelemetry.sh
+│       └── telemetrySender.path
+│
+├── CVE_Tool/                                    # Core static CVE assessment engine & CLI
+│   ├── __init__.py
+│   ├── __main__.py                              # CLI entry point (`assess` subcommand & legacy positional mode)
+│   ├── advisory_service.py                      # NVD / GHSA / OSV advisory retrieval & parsing
+│   ├── cache.py                                 # API response caching
+│   ├── decision_engine.py                       # Four-dimension evaluation, outcome & confidence rules
+│   ├── dependency_analyzer.py                   # Manifest/lockfile discovery & direct-dependency resolution
+│   ├── env_loader.py                            # Loads environment variables
+│   ├── evidence_analyzer.py                     # Bounded static code-use & config condition inspection
+│   ├── github_service.py                        # Remote GitHub API tree & file retrieval
+│   ├── models.py                                # Core dataclasses & custom exceptions
+│   ├── pipeline.py                              # End-to-end `assess()` orchestration
+│   ├── report_generator.py                      # Legacy JSON/HTML + PDF rendering & file writer
+│   ├── validators.py                            # Advisory & GitHub repository URL validation
+│   ├── version_engine.py                        # PEP 440 & npm semver comparison engine
+│   ├── parser/
+│   │   ├── __init__.py
+│   │   ├── node_parser.py                       # package.json, package-lock.json, npm-shrinkwrap.json
+│   │   └── python_parser.py                     # requirements*.txt, pyproject.toml, poetry.lock, etc.
+│   ├── reporting/                               # Canonical reporting package (v1.0.0 schema)
+│   │   ├── __init__.py
+│   │   ├── canonical.py                         # CanonicalReport builder & download filename helper
+│   │   ├── html_renderer.py                     # Self-contained 13-section canonical HTML renderer
+│   │   ├── json_renderer.py                     # Canonical JSON renderer
+│   │   └── markdown_renderer.py                 # Markdown report renderer
+│   └── templates/
+│       ├── _sections.html                       # Legacy HTML report sections partial
+│       ├── canonical_report.html                # Canonical 13-section standalone HTML template
+│       └── reports.html                         # Legacy standalone HTML report template
+│
+├── cve_sentinel/                                # Compatibility alias package re-exporting CVE_Tool
+│   ├── __init__.py
+│   ├── __main__.py                              # Allows `python -m cve_sentinel`
+│   └── reporting/
+│       └── __init__.py
+│
+├── Web/                                         # FastAPI Web GUI (thin layer over CVE_Tool)
+│   ├── __init__.py
+│   ├── api.py                                   # JSON API endpoints
+│   ├── app.py                                   # FastAPI app factory & middleware
+│   ├── config.py                                # Paths, security headers, concurrency & pagination settings
+│   ├── routes.py                                # HTML page routes
+│   ├── schemas.py                               # Request/history validation schemas
+│   ├── services/
+│   │   ├── __init__.py
+│   │   ├── assessment_service.py                # Bridges routes to pipeline.assess() & SQLite history
+│   │   └── rate_limit_state.py                  # Tracks GitHub API rate-limit status
+│   ├── static/
+│   │   ├── css/
+│   │   │   └── app.css
+│   │   ├── images/
+│   │   │   └── logo.svg
+│   │   └── js/
+│   │       ├── error.js
+│   │       ├── history.js
+│   │       ├── main.js
+│   │       └── results.js
+│   └── templates/
+│       ├── _outcome_macro.html
+│       ├── about.html
+│       ├── base.html
+│       ├── errors.html
+│       ├── history.html
+│       ├── index.html
+│       └── results.html
+│
+├── docs/
+│   ├── DESIGN.md                                # Architecture, provenance & combination rules
+│   ├── GUI_DESIGN.md                            # Pre-build Web GUI design specification
+│   ├── report.schema.json                       # Canonical JSON report schema
+│   └── test_results_25.xlsx                     # Test case matrix / results spreadsheet
+│
+├── examples/
+│   └── reports/                                 # Reference canonical sample outputs
+│       ├── CVE-2018-18074_sample-py-app.html
+│       ├── CVE-2018-18074_sample-py-app.json
+│       └── CVE-2018-18074_sample-py-app.md
+│
+├── data/                                        # Empty runtime directory (gitignored; stores cache/ & reports/)
+│
+└── tests/
+    ├── conftest.py
+    ├── test_advisory.py
+    ├── test_assessment.py
+    ├── test_dependencies.py
+    ├── test_evidence_analyzer.py
+    ├── test_github.py
+    ├── test_node_parser.py
+    ├── test_pipeline.py
+    ├── test_python_parser.py
+    ├── test_rate_limit_and_cache.py
+    ├── test_reports.py
+    ├── test_validators.py
+    ├── test_versions.py
+    ├── test_web.py
+    └── fixtures/
+        ├── advisories/
+        │   ├── ghsa_cve_2018_18074.json
+        │   ├── ghsa_cve_2020_14343.json
+        │   ├── ghsa_cve_2020_7598.json
+        │   ├── ghsa_cve_2021_23337.json
+        │   ├── ghsa_cve_2021_44228.json
+        │   ├── synthetic_condition_cve_2018_18074.json
+        │   ├── synthetic_npm_zero_minor.json
+        │   └── synthetic_nvd_cpe_only.json
+        ├── manifest/
+        │   ├── package_lock_v3_lodash.json
+        │   ├── package_lodash.json
+        │   ├── poetry_requests_2191.lock
+        │   └── pyproject_poetry.toml
+        └── repositories/
+            └── sample_py_repo.json
 ```
 
-> The tree highlights the main directories and modules. Cache files, virtual environments, generated bytecode, and other runtime artefacts are intentionally omitted.
+> This tree documents the intended submission layout and identifies the core engine, compatibility package, FastAPI GUI, canonical reporting components, design references, sample reports, and test fixtures. The `.github/modernize/.runtime/agent-hooks/` scripts are repository tooling, not part of the CVE assessment runtime. Cache files, virtual environments, generated bytecode, and other runtime artefacts are intentionally omitted.
 
 ### Core processing flow
 
